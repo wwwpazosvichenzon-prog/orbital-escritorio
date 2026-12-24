@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Orbital",
+  "version": "1.0.0",
+  "identifier": "pe.orbital.escritorio",
+  "build": { "frontendDist": "https://orbital-mesa.pages.dev" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Orbital",
+        "url": "https://orbital-mesa.pages.dev/",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": [
+        {
+          "identifier": "orbital-remoto",
+          "windows": ["main", "tv"],
+          "remote": { "urls": ["https://orbital-mesa.pages.dev/*", "https://orbital-prueba.pages.dev/*"] },
+          "permissions": ["core:default"]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Orbital",
+    "shortDescription": "Orbital - Mesa Postventa",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Spanish"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}
