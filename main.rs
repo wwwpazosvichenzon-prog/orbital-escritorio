@@ -11,7 +11,8 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_notification::NotificationExt;
 
-const VERSION_URL: &str = "https://orbital-mesa.pages.dev/app/version.json";
+const VERSION_URL: &str = "https://api.github.com/repos/wwwpazosvichenzon-prog/orbital-escritorio/releases/latest";
+const INSTALADOR_URL: &str = "https://github.com/wwwpazosvichenzon-prog/orbital-escritorio/releases/latest/download/Orbital-Setup.exe";
 
 fn mostrar(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -110,11 +111,11 @@ fn mayor(a: &str, b: &str) -> bool {
 fn revisar_actualizacion(app: AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(4));
-        let cliente = match reqwest::blocking::Client::builder().timeout(Duration::from_secs(120)).build() { Ok(c) => c, Err(_) => return };
+        let cliente = match reqwest::blocking::Client::builder().user_agent("Orbital-Escritorio").timeout(Duration::from_secs(180)).build() { Ok(c) => c, Err(_) => return };
         let v: serde_json::Value = match cliente.get(VERSION_URL).send().and_then(|r| r.json()) { Ok(v) => v, Err(_) => return };
-        let nueva = v["version"].as_str().unwrap_or("");
-        let url = v["url"].as_str().unwrap_or("");
-        if url.is_empty() || !mayor(nueva, env!("CARGO_PKG_VERSION")) { return; }
+        let nueva = v["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
+        let url = INSTALADOR_URL;
+        if nueva.is_empty() || !mayor(&nueva, env!("CARGO_PKG_VERSION")) { return; }
         let bytes = match cliente.get(url).send().and_then(|r| r.bytes()) { Ok(b) => b, Err(_) => return };
         if bytes.len() < 500_000 { return; }
         let ruta = std::env::temp_dir().join("Orbital-Setup.exe");
