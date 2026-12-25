@@ -97,6 +97,34 @@ fn abrir_tv(app: AppHandle, url: String) {
     }
 }
 
+/// Abre un enlace fuera de Orbital (WhatsApp de escritorio, WhatsApp Web, etc.) con el programa que corresponde en Windows.
+#[tauri::command]
+fn abrir_externo(url: String) -> bool {
+    let u = url.trim();
+    let ok = u.starts_with("https://") || u.starts_with("http://") || u.starts_with("whatsapp://");
+    if !ok || u.len() > 8000 { return false; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        return std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", u]).creation_flags(0x0800_0000).spawn().is_ok();
+    }
+    #[allow(unreachable_code)]
+    false
+}
+
+/// En la ventana de Orbital, los enlaces externos (como WhatsApp) se mandan a Windows en vez de quedarse sin abrir.
+const ENLACES_FUERA: &str = r#"(function(){ if (window.__orbFuera) return; window.__orbFuera = 1;
+  var T = window.__TAURI__ && window.__TAURI__.core; if (!T || !T.invoke) return;
+  var propio = function (u) { return /^https?:\/\/orbital-(mesa|prueba)\.pages\.dev/i.test(u) || /^(blob|data|about|javascript):/i.test(u); };
+  var fuera = function (u) { u = String(u || ''); return /^(https?:|whatsapp:)/i.test(u) && !propio(u); };
+  var abrir = window.open;
+  window.open = function (u) { if (fuera(u)) { T.invoke('abrir_externo', { url: String(u) }); return null; } return abrir.apply(window, arguments); };
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
+    var h = a.href; if (fuera(h) && (a.target === '_blank' || /^whatsapp:/i.test(h))) { e.preventDefault(); T.invoke('abrir_externo', { url: h }); }
+  }, true);
+})();"#;
+
 #[tauri::command]
 fn version_app() -> String {
     env!("CARGO_PKG_VERSION").to_string()
@@ -146,7 +174,10 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![traer_al_frente, llamar_atencion, notificar, set_badge, abrir_tv, version_app])
+        .invoke_handler(tauri::generate_handler![traer_al_frente, llamar_atencion, notificar, set_badge, abrir_tv, abrir_externo, version_app])
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Finished { let _ = webview.eval(ENLACES_FUERA); }
+        })
         .setup(|app| {
             let h = app.handle().clone();
             // Arranca con Windows (la primera vez queda activado).
