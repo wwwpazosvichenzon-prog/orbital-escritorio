@@ -38,4 +38,5 @@ jobs:
           name: Orbital ${{ env.VER }}
           body: Instalador de Orbital para Windows. Descarga Orbital-Setup.exe y ábrelo.
           files: Orbital-Setup.exe
-          make_latest: true
+          make_latest: false
+          prerelease: true
